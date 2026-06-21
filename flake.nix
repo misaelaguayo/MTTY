@@ -50,6 +50,9 @@
             cargo-flamegraph
             cargo-tarpaulin
             cargo-bundle
+
+            SDL2
+            SDL2_ttf
           ] ++ pkgs.lib.optionals isLinux (commonLibs ++ graphicsLibs);
 
           nativeBuildInputs = with pkgs; [
