@@ -16,6 +16,8 @@
         isLinux = pkgs.stdenv.isLinux;
 
         commonLibs = with pkgs; [
+          SDL2
+          SDL2_ttf
           libGL
           libxkbcommon
           fontconfig
@@ -50,13 +52,11 @@
             cargo-flamegraph
             cargo-tarpaulin
             cargo-bundle
-
-            SDL2
-            SDL2_ttf
           ] ++ pkgs.lib.optionals isLinux (commonLibs ++ graphicsLibs);
 
           nativeBuildInputs = with pkgs; [
             pkg-config
+            zig_0_15
           ];
 
           shellHook = ''
@@ -69,7 +69,7 @@
       in
       {
         devShells = {
-          default = mkShell { graphicsLibs = waylandLibs; };
+          default = mkShell { graphicsLibs = x11Libs; };
           wayland = mkShell { graphicsLibs = waylandLibs; };
           x11 = mkShell { graphicsLibs = x11Libs; };
         };
