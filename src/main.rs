@@ -2,6 +2,8 @@ pub mod font;
 pub mod pty;
 pub mod window;
 
+use std::io::{self, Write};
+
 use libghostty_vt::{Terminal as VtTerminal, TerminalOptions};
 use pty::Pty;
 use rustix::{
@@ -30,23 +32,26 @@ impl Terminal {
         let mut buf = [0u8; 4096];
 
         loop {
-            match poll(
+            if let Err(e) = poll(
                 &mut [PollFd::new(&self.pty.parent, PollFlags::IN)],
                 Some(&Timespec { tv_sec: Secs::from(1), tv_nsec: 0 }),
             ) {
-                Ok(_) => loop {
-                    match read(&self.pty.parent, &mut buf[..]) {
-                        Ok(0) => break,
-                        Ok(n) => self.vt.vt_write(&buf[..n]),
-                        Err(Errno::AGAIN) => break,
-                        Err(e) => {
-                            eprintln!("Read error: {}", e);
-                            break;
-                        }
+                eprintln!("Polling error: {e}");
+                continue;
+            }
+
+            loop {
+                match read(&self.pty.parent, &mut buf) {
+                    Ok(0) | Err(Errno::AGAIN) => break,
+                    Ok(n) => {
+                        print!("{}", String::from_utf8_lossy(&buf[..n]));
+                        io::stdout().flush().ok();
+                        self.vt.vt_write(&buf[..n]);
                     }
-                },
-                Err(e) => {
-                    eprintln!("Polling error: {}", e);
+                    Err(e) => {
+                        eprintln!("Read error: {e}");
+                        break;
+                    }
                 }
             }
         }
