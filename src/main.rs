@@ -1,6 +1,7 @@
 pub mod font;
 pub mod grid;
 pub mod pty;
+pub mod vt;
 pub mod window;
 
 use std::io::{self, Write};
@@ -13,10 +14,12 @@ use rustix::{
     fs::Secs,
     io::{read, Errno},
 };
+use vt::VtAdapter;
 
 struct Terminal {
     pty: Pty,
     vt: VtTerminal<'static, 'static>,
+    vt_adapter: VtAdapter,
     grid: Grid,
 }
 
@@ -27,9 +30,15 @@ impl Terminal {
             rows,
             max_scrollback: 0,
         })?;
-        let grid = Grid::new()?;
+        let vt_adapter = VtAdapter::new()?;
+        let grid = Grid::new();
 
-        Ok(Terminal { pty, vt, grid })
+        Ok(Terminal {
+            pty,
+            vt,
+            vt_adapter,
+            grid,
+        })
     }
 
     pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
@@ -50,7 +59,6 @@ impl Terminal {
                 match read(&self.pty.parent, &mut buf) {
                     Ok(0) | Err(Errno::AGAIN) => break,
                     Ok(n) => {
-                        print!("{}", String::from_utf8_lossy(&buf[..n]));
                         io::stdout().flush().ok();
                         self.vt.vt_write(&buf[..n]);
                         read_any = true;
@@ -63,7 +71,7 @@ impl Terminal {
             }
 
             if read_any {
-                self.grid.update(&self.vt)?;
+                self.vt_adapter.sync(&self.vt, &mut self.grid)?;
             }
         }
     }
