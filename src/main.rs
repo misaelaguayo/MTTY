@@ -1,9 +1,11 @@
 pub mod font;
+pub mod grid;
 pub mod pty;
 pub mod window;
 
 use std::io::{self, Write};
 
+use grid::Grid;
 use libghostty_vt::{Terminal as VtTerminal, TerminalOptions};
 use pty::Pty;
 use rustix::{
@@ -15,6 +17,7 @@ use rustix::{
 struct Terminal {
     pty: Pty,
     vt: VtTerminal<'static, 'static>,
+    grid: Grid,
 }
 
 impl Terminal {
@@ -24,11 +27,12 @@ impl Terminal {
             rows,
             max_scrollback: 0,
         })?;
+        let grid = Grid::new()?;
 
-        Ok(Terminal { pty, vt })
+        Ok(Terminal { pty, vt, grid })
     }
 
-    pub fn run(&mut self) {
+    pub fn run(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         let mut buf = [0u8; 4096];
 
         loop {
@@ -40,6 +44,8 @@ impl Terminal {
                 continue;
             }
 
+            let mut read_any = false;
+
             loop {
                 match read(&self.pty.parent, &mut buf) {
                     Ok(0) | Err(Errno::AGAIN) => break,
@@ -47,12 +53,17 @@ impl Terminal {
                         print!("{}", String::from_utf8_lossy(&buf[..n]));
                         io::stdout().flush().ok();
                         self.vt.vt_write(&buf[..n]);
+                        read_any = true;
                     }
                     Err(e) => {
                         eprintln!("Read error: {e}");
                         break;
                     }
                 }
+            }
+
+            if read_any {
+                self.grid.update(&self.vt)?;
             }
         }
     }
@@ -62,7 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pty = Pty::pty_spawn(80, 24, 8, 16)?;
     let mut terminal = Terminal::new(pty, 80, 24)?;
 
-    terminal.run();
+    terminal.run()?;
 
     Ok(())
 }
