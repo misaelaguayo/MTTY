@@ -4,41 +4,35 @@ use libghostty_vt::{
     style,
 };
 
-use crate::grid::{Cell, CellStyle, Grid, RgbColor, Underline};
+use mtty_grid::{Cell, CellStyle, Grid, RgbColor, Underline};
 
-impl From<style::RgbColor> for RgbColor {
-    fn from(value: style::RgbColor) -> Self {
-        Self { r: value.r, g: value.g, b: value.b }
+fn to_rgb_color(value: style::RgbColor) -> RgbColor {
+    RgbColor { r: value.r, g: value.g, b: value.b }
+}
+
+fn to_underline(value: style::Underline) -> Underline {
+    match value {
+        style::Underline::None => Underline::None,
+        style::Underline::Single => Underline::Single,
+        style::Underline::Double => Underline::Double,
+        style::Underline::Curly => Underline::Curly,
+        style::Underline::Dotted => Underline::Dotted,
+        style::Underline::Dashed => Underline::Dashed,
+        _ => Underline::None,
     }
 }
 
-impl From<style::Underline> for Underline {
-    fn from(value: style::Underline) -> Self {
-        match value {
-            style::Underline::None => Self::None,
-            style::Underline::Single => Self::Single,
-            style::Underline::Double => Self::Double,
-            style::Underline::Curly => Self::Curly,
-            style::Underline::Dotted => Self::Dotted,
-            style::Underline::Dashed => Self::Dashed,
-            _ => Self::None,
-        }
-    }
-}
-
-impl From<style::Style> for CellStyle {
-    fn from(value: style::Style) -> Self {
-        Self {
-            bold: value.bold,
-            italic: value.italic,
-            faint: value.faint,
-            blink: value.blink,
-            inverse: value.inverse,
-            invisible: value.invisible,
-            strikethrough: value.strikethrough,
-            overline: value.overline,
-            underline: value.underline.into(),
-        }
+fn to_cell_style(value: style::Style) -> CellStyle {
+    CellStyle {
+        bold: value.bold,
+        italic: value.italic,
+        faint: value.faint,
+        blink: value.blink,
+        inverse: value.inverse,
+        invisible: value.invisible,
+        strikethrough: value.strikethrough,
+        overline: value.overline,
+        underline: to_underline(value.underline),
     }
 }
 
@@ -102,9 +96,9 @@ impl VtAdapter {
                         y,
                         Cell {
                             text: grapheme_buf.clone(),
-                            fg: cell.fg_color()?.unwrap_or(colors.foreground).into(),
-                            bg: cell.bg_color()?.unwrap_or(colors.background).into(),
-                            style: cell.style()?.into(),
+                            fg: to_rgb_color(cell.fg_color()?.unwrap_or(colors.foreground)),
+                            bg: to_rgb_color(cell.bg_color()?.unwrap_or(colors.background)),
+                            style: to_cell_style(cell.style()?),
                         },
                     );
 

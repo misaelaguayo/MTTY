@@ -1,13 +1,12 @@
 pub mod font;
-pub mod grid;
 pub mod pty;
 pub mod vt;
 pub mod window;
 
 use std::io::{self, Write};
 
-use grid::Grid;
 use libghostty_vt::{Terminal as VtTerminal, TerminalOptions};
+use mtty_grid::Grid;
 use pty::Pty;
 use rustix::{
     event::{poll, PollFd, PollFlags, Timespec},
@@ -47,7 +46,10 @@ impl Terminal {
         loop {
             if let Err(e) = poll(
                 &mut [PollFd::new(&self.pty.parent, PollFlags::IN)],
-                Some(&Timespec { tv_sec: Secs::from(1), tv_nsec: 0 }),
+                Some(&Timespec {
+                    tv_sec: Secs::from(1),
+                    tv_nsec: 0,
+                }),
             ) {
                 eprintln!("Polling error: {e}");
                 continue;

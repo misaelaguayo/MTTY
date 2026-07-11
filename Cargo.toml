@@ -1,3 +1,6 @@
+[workspace]
+members = ["mtty-grid"]
+
 [package]
 name = "MTTY"
 version = "0.1.0"
@@ -26,6 +29,7 @@ clap = { version = "4.4", features = ["derive"] }
 sdl2 = { version = "0.38.0", features = ["ttf"] }
 font-kit = "0.14.3"
 libghostty-vt = "0.2.0"
+mtty-grid = { path = "mtty-grid" }
 
 [package.metadata.bundle]
 name = "MTTY"

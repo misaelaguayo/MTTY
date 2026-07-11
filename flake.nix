@@ -13,6 +13,14 @@
       let
         pkgs = nixpkgs.legacyPackages.${system};
         fenixPkgs = fenix.packages.${system}.complete;
+        rustToolchain = fenix.packages.${system}.combine [
+          fenixPkgs.cargo
+          fenixPkgs.clippy
+          fenixPkgs.rustc
+          fenixPkgs.rustfmt
+          fenixPkgs.rust-analyzer
+          fenix.packages.${system}.targets.wasm32-unknown-unknown.latest.rust-std
+        ];
         isLinux = pkgs.stdenv.isLinux;
 
         commonLibs = with pkgs; [
@@ -40,11 +48,7 @@
 
         mkShell = { graphicsLibs }: pkgs.mkShell {
           buildInputs = with pkgs; [
-            fenixPkgs.cargo
-            fenixPkgs.clippy
-            fenixPkgs.rustc
-            fenixPkgs.rustfmt
-            fenixPkgs.rust-analyzer
+            rustToolchain
 
             nixpkgs-fmt
             llvm
@@ -52,6 +56,9 @@
             cargo-flamegraph
             cargo-tarpaulin
             cargo-bundle
+
+            wasm-pack
+            wasm-bindgen-cli
           ] ++ pkgs.lib.optionals isLinux (commonLibs ++ graphicsLibs);
 
           nativeBuildInputs = with pkgs; [

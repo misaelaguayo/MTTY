@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 
+#[cfg(target_arch = "wasm32")]
+use wasm_bindgen::prelude::*;
+
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct RgbColor {
     pub r: u8,
@@ -50,12 +53,13 @@ impl Default for Cell {
     }
 }
 
+#[cfg_attr(target_arch = "wasm32", wasm_bindgen)]
 #[derive(Default, Serialize, Deserialize)]
 pub struct Grid {
     pub width: u16,
     pub height: u16,
-    pub cells: Vec<Cell>,
-    pub cursor: Option<(u16, u16)>,
+    cells: Vec<Cell>,
+    cursor: Option<(u16, u16)>,
 }
 
 impl Grid {
@@ -82,5 +86,15 @@ impl Grid {
         if let Some(dst) = self.cells.get_mut(y as usize * self.width as usize + x as usize) {
             *dst = cell;
         }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen]
+impl Grid {
+    /// Serialize the grid into a JS value for rendering in the browser.
+    #[wasm_bindgen(js_name = getGrid)]
+    pub fn get_grid(&self) -> Result<JsValue, JsValue> {
+        serde_wasm_bindgen::to_value(self).map_err(|e| JsValue::from(e.to_string()))
     }
 }
