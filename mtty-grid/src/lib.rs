@@ -92,6 +92,13 @@ impl Grid {
 #[cfg(target_arch = "wasm32")]
 #[wasm_bindgen]
 impl Grid {
+    /// Build a grid from a JSON snapshot (see `TerminalSnapshot`/`Grid`'s
+    /// `Serialize` impl on the native side).
+    #[wasm_bindgen(js_name = fromJson)]
+    pub fn from_json(json: &str) -> Result<Grid, JsValue> {
+        serde_json::from_str(json).map_err(|e| JsValue::from(e.to_string()))
+    }
+
     /// Serialize the grid into a JS value for rendering in the browser.
     #[wasm_bindgen(js_name = getGrid)]
     pub fn get_grid(&self) -> Result<JsValue, JsValue> {

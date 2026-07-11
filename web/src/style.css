@@ -1,0 +1,30 @@
+:root {
+  color-scheme: dark;
+  background: #16171d;
+}
+
+body {
+  margin: 0;
+  display: flex;
+  place-content: center;
+  padding: 24px;
+}
+
+#terminal {
+  --cols: 80;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1ch);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 16px;
+  line-height: 1.2;
+  white-space: pre;
+}
+
+.cell {
+  display: inline-block;
+}
+
+.cursor {
+  outline: 1px solid #fff;
+  outline-offset: -1px;
+}
