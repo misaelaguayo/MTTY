@@ -1,12 +1,42 @@
-use libghostty_vt::style::{RgbColor, Style};
+use serde::{Deserialize, Serialize};
 
-/// A single rendered cell: its text and resolved visual attributes.
-#[derive(Debug, Clone)]
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct RgbColor {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub enum Underline {
+    #[default]
+    None,
+    Single,
+    Double,
+    Curly,
+    Dotted,
+    Dashed,
+}
+
+#[derive(Clone, Default, Serialize, Deserialize)]
+pub struct CellStyle {
+    pub bold: bool,
+    pub italic: bool,
+    pub faint: bool,
+    pub blink: bool,
+    pub inverse: bool,
+    pub invisible: bool,
+    pub strikethrough: bool,
+    pub overline: bool,
+    pub underline: Underline,
+}
+
+#[derive(Clone, Serialize, Deserialize)]
 pub struct Cell {
     pub text: String,
     pub fg: RgbColor,
     pub bg: RgbColor,
-    pub style: Style,
+    pub style: CellStyle,
 }
 
 impl Default for Cell {
@@ -15,12 +45,12 @@ impl Default for Cell {
             text: String::new(),
             fg: RgbColor::default(),
             bg: RgbColor::default(),
-            style: Style::default(),
+            style: CellStyle::default(),
         }
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize, Deserialize)]
 pub struct Grid {
     pub width: u16,
     pub height: u16,

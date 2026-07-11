@@ -1,16 +1,53 @@
 use libghostty_vt::{
     Terminal,
     render::{CellIterator, RenderState, RowIterator},
+    style,
 };
 
-use crate::grid::{Cell, Grid};
+use crate::grid::{Cell, CellStyle, Grid, RgbColor, Underline};
+
+impl From<style::RgbColor> for RgbColor {
+    fn from(value: style::RgbColor) -> Self {
+        Self { r: value.r, g: value.g, b: value.b }
+    }
+}
+
+impl From<style::Underline> for Underline {
+    fn from(value: style::Underline) -> Self {
+        match value {
+            style::Underline::None => Self::None,
+            style::Underline::Single => Self::Single,
+            style::Underline::Double => Self::Double,
+            style::Underline::Curly => Self::Curly,
+            style::Underline::Dotted => Self::Dotted,
+            style::Underline::Dashed => Self::Dashed,
+            _ => Self::None,
+        }
+    }
+}
+
+impl From<style::Style> for CellStyle {
+    fn from(value: style::Style) -> Self {
+        Self {
+            bold: value.bold,
+            italic: value.italic,
+            faint: value.faint,
+            blink: value.blink,
+            inverse: value.inverse,
+            invisible: value.invisible,
+            strikethrough: value.strikethrough,
+            overline: value.overline,
+            underline: value.underline.into(),
+        }
+    }
+}
 
 /// Pulls render state out of a `libghostty_vt::Terminal` and pushes it into
 /// a parser-agnostic [`Grid`].
 ///
 /// This is the only place in the codebase that knows about
-/// `libghostty_vt`'s render/row/cell iterator API; swapping to a different
-/// VT parser means replacing this adapter, not `Grid`.
+/// `libghostty_vt`'s render/row/cell iterator API and types; swapping to a
+/// different VT parser means replacing this adapter, not `Grid`.
 pub struct VtAdapter {
     render_state: RenderState<'static>,
     rows: RowIterator<'static>,
@@ -65,9 +102,9 @@ impl VtAdapter {
                         y,
                         Cell {
                             text: grapheme_buf.clone(),
-                            fg: cell.fg_color()?.unwrap_or(colors.foreground),
-                            bg: cell.bg_color()?.unwrap_or(colors.background),
-                            style: cell.style()?,
+                            fg: cell.fg_color()?.unwrap_or(colors.foreground).into(),
+                            bg: cell.bg_color()?.unwrap_or(colors.background).into(),
+                            style: cell.style()?.into(),
                         },
                     );
 
