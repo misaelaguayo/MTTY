@@ -1,7 +1,7 @@
 use std::{
     env,
     os::{
-        fd::{AsFd, AsRawFd, FromRawFd, OwnedFd},
+        fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd},
         unix::process::CommandExt,
     },
     process::Command,
@@ -9,6 +9,7 @@ use std::{
 
 use rustix::{
     fs::{fcntl_getfl, fcntl_setfl, OFlags},
+    io::{write, Errno},
     termios,
 };
 use rustix_openpty::{login_tty, openpty};
@@ -80,4 +81,26 @@ fn set_nonblocking<F: AsFd>(file_like: &F) -> Result<(), rustix::io::Errno> {
     fcntl_setfl(fd, flags)?;
 
     Ok(())
+}
+
+/// Write raw bytes to the PTY's parent fd, e.g. keystrokes forwarded from a
+/// client. Returns `false` if the fd is closed (child likely exited).
+pub fn write_to_raw_fd(fd: BorrowedFd, data: &[u8]) -> bool {
+    match write(fd, data) {
+        Ok(_) => true,
+        Err(Errno::AGAIN) => true, // transient backpressure, not fatal
+        Err(_) => false,
+    }
+}
+
+/// Update the PTY's terminal size, notifying the child process (SIGWINCH).
+pub fn resize_pty(fd: BorrowedFd, cols: u16, rows: u16, cell_width: u16, cell_height: u16) -> bool {
+    let winsize = termios::Winsize {
+        ws_row: rows,
+        ws_col: cols,
+        ws_xpixel: cols * cell_width,
+        ws_ypixel: rows * cell_height,
+    };
+
+    termios::tcsetwinsize(fd, winsize).is_ok()
 }

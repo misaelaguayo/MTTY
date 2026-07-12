@@ -30,6 +30,8 @@ sdl2 = { version = "0.38.0", features = ["ttf"] }
 font-kit = "0.14.3"
 libghostty-vt = "0.2.0"
 mtty-grid = { path = "mtty-grid" }
+tokio-tungstenite = "0.24"
+futures-util = "0.3"
 
 [package.metadata.bundle]
 name = "MTTY"
